@@ -37,3 +37,29 @@ Testcontainers to remove the two containers and their network by Docker ID. The 
 - **Kafka image.** `apache/kafka-native` does not work with testcontainers' Kafka module, which starts the broker
   with `/etc/confluent/docker/run`. That script is only in Confluent's images, so the tests use
   `confluentinc/cp-kafka:7.6.1` in KRaft mode.
+
+## Deployagram instrumentation
+
+The tests are instrumented through the Jest adapter in `test/support/deployagram.ts`, with `@deployagram/core`. There is
+no Proxy. Three things are recorded to the Collector:
+
+| Call | How it is recorded |
+|---|---|
+| AppA → BookOverflow (the HTTP call) | The test records it itself (`test/support/inbound-call.ts`) |
+| BookOverflow → ClassicBooks (the HTTP client) | `@deployagram/nock`, which records the Nock stub |
+| BookOverflow → Kafka (the produced message) | `@deployagram/kafkajs`, which reports each acknowledged record |
+
+Jest's global setup starts the Collector with `proxy: false`, in runtime mode, and points it at the Kafka broker and
+Schema Registry. The Collector is stopped at the end only if this run started it; one that was already running is left
+alone.
+
+The licence is not in this repository. See [Licence](#licence).
+
+## Licence
+
+The tests need a Deployagram licence. The licence is not in this repository. Get your own at [deployagram.com](https://deployagram.com), then put these two local files in this folder. Git ignores both:
+
+- `.env` with `DEPLOYAGRAM_LICENSE_KEY=<your key>`, and the cloud credentials if the tests use them
+- `.deployagram`, the licence file that comes with your key
+
+Without a licence the Proxy or Collector stops at start-up, and the tests fail.
